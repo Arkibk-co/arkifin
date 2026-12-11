@@ -757,6 +757,10 @@ html.f-premium .kpi .v{font-weight:600}
         <div class="chart"><canvas id="cDebt" aria-label="Saldo de deuda en el tiempo" role="img"></canvas></div></div>
       <div class="card span2"><div class="hd"><span class="hic" data-ic="list"></span><h2>Resumen de deudas</h2><button class="btn primary" type="button" data-add-item="deudas">Agregar deuda</button></div>
         <div class="scroll"><table class="bud" id="deuList"><thead><tr><th>Deuda</th><th class="r">Saldo</th><th class="r hide-s">Tasa anual</th><th class="r">Pago</th><th class="r hide-s">La liquidas en</th><th></th></tr></thead><tbody></tbody></table></div></div>
+      <div class="card span2" id="deuAvCard"><div class="hd"><span class="hic" data-ic="check"></span><h2>Avance de pago</h2><p id="deuAvSub"></p></div>
+        <div class="legend" style="margin-bottom:6px"><span><i style="background:var(--in)"></i>Pagado</span><span><i style="background:var(--out);opacity:.35"></i>Pendiente</span></div>
+        <div class="chart" id="deuAvBox" style="height:160px"><canvas id="cDeuAv" role="img" aria-label="Avance de pago por deuda"></canvas></div>
+        <h4 style="margin:14px 0 6px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--label);font-weight:500">Últimos abonos</h4><div class="bars" id="deuAbList"></div></div>
       <div class="card span2"><div class="hd"><span class="hic" data-ic="calc"></span><h2>Tabla de amortización</h2><p>Con la estrategia elegida</p><select id="deuSel" aria-label="Deuda" style="margin-left:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 10px"></select></div>
         <div class="tblwrap"><table class="bud" id="deuAm"><thead><tr><th>Mes</th><th class="r">Pago</th><th class="r">Interés</th><th class="r">Capital</th><th class="r">Saldo</th></tr></thead><tbody></tbody></table></div></div>
     </section>
@@ -822,7 +826,7 @@ html.f-premium .kpi .v{font-weight:600}
 /* ---------- constants ---------- */
 const GASTO=["Supermercado y alimentos","Restaurantes y comida","Transporte","Servicios del hogar","Suscripciones digitales","Seguros","Salud y bienestar","Ropa y cuidado personal","Compras en línea y varias","Hogar","Mascotas","Entretenimiento y viajes","Familia, regalos y préstamos","Oficina y equipo","Contabilidad e impuestos","Intereses y comisiones bancarias","Pagos de créditos","Efectivo (retiros)","Transferencias a otras personas","Devoluciones (reducen gasto)","Otros"];
 const INGRESO=["Sueldo o nómina","Cobro de factura u honorarios","Ventas","Reembolsos de familiares/amigos","Otros ingresos"];
-const INTERNO=["Ahorro / apartados","Pago de tarjeta de crédito","Pago recibido en tarjeta","Inversión / cuentas propias"];
+const INTERNO=["Ahorro / apartados","Pago de tarjeta de crédito","Pago de deuda","Pago recibido en tarjeta","Inversión / cuentas propias"];
 const ACCTS=["Débito","Tarjeta de crédito","Efectivo","Otra"];
 const AUTO=[ // rules applied without asking
   [/DIDI\s*FOOD|UBER\s*EATS|RAPPI/i,"Restaurantes y comida"],
@@ -1612,7 +1616,7 @@ function renderRes(all,p){
   else{clearChart("cResMet");$("resGoal").innerHTML='<p>Aún no tienes metas. Crea una, por ejemplo tu fondo de emergencia.</p><button class="btn" type="button" data-add-item="metas">Nueva meta</button>'}
   const L=S.docs.deudas.items;$("resDeuBox").hidden=!L.length;
   if(L.length){const tot=L.reduce((a,d)=>a+(+d.saldo||0),0);const sim=simulate(L,S.docs.deudas.extra,S.docs.deudas.estr);
-    $("resDebt").innerHTML='<div class="big num">'+money(tot)+'</div><p>'+(sim.ok?"Libre de deudas en "+whenM(sim.months)+" con tu plan actual.":"Tus pagos no alcanzan a cubrir los intereses.")+'</p>';
+    $("resDebt").innerHTML='<div class="big num">'+money(tot)+'</div><p>'+(sim.ok?"Libre de deudas en "+whenM(sim.months)+" con tu plan actual.":"Tus pagos no alcanzan a cubrir los intereses.")+'</p>'+(L.some(d=>debtPaid(d)>0)?(()=>{const s0=L.reduce((a,d)=>a+debtStart(d),0);const pc=s0?(s0-tot)/s0*100:0;return '<div class="gnum"><span>Pagado</span><em style="color:var(--in)">'+Math.round(pc)+'%</em></div><div class="gbar"><i style="width:'+pc+'%;background:var(--in)"></i></div>'})():'');
     const ser=sim.series.slice(0,Math.min(sim.series.length,121));const lab=ser.map((_,i)=>{const a=parseD(mxToday().slice(0,7)+"-01");const d=new Date(a.getFullYear(),a.getMonth()+i,1);return MES3[d.getMonth()]+" "+String(d.getFullYear()).slice(2)});
     const o=baseOpts();o.elements={point:{radius:0,hoverRadius:4}};o.scales.x.ticks.maxTicksLimit=6;
     mk("cResDeu",{type:"line",data:{labels:lab,datasets:[{label:"Saldo",data:ser,borderColor:css("--out"),backgroundColor:css("--out")+"22",fill:true,borderWidth:2,tension:.25}]},options:o})}
@@ -1768,6 +1772,33 @@ function simulate(list,extra,estr){
   }
   return {ok:m<600,months:m,interest,series,ds};
 }
+function debtPaid(d){return (d.abonos||[]).reduce((a,x)=>a+(+x.m||0),0)}
+function debtStart(d){return +d.sIni||((+d.saldo||0)+debtPaid(d))}
+function debtPct(d){const s0=debtStart(d);return s0>0?Math.max(0,Math.min(100,(s0-(+d.saldo||0))/s0*100)):0}
+function renderDeuAv(L){
+  const has=L.some(d=>debtPaid(d)>0);const tp=L.reduce((a,d)=>a+debtPaid(d),0),ts=L.reduce((a,d)=>a+debtStart(d),0),tl=L.reduce((a,d)=>a+(+d.saldo||0),0);
+  $("deuAvSub").textContent=has?"Llevas "+money(tp)+" abonados · "+Math.round(ts?(ts-tl)/ts*100:0)+"% de tus deudas pagado":"Registra cada pago con el botón Abonar para ver tu avance";
+  $("deuAvBox").style.height=Math.max(110,L.length*38+40)+"px";
+  const o=baseOpts();o.indexAxis="y";o.scales.x.stacked=o.scales.y.stacked=true;o.scales.y.grid={display:false};o.scales.y.ticks.color=css("--ink-2");o.scales.x.ticks.callback=v=>compact(v);
+  o.scales.y.ticks.callback=function(v){const l=this.getLabelForValue(v);return l.length>18?l.slice(0,17)+"…":l};o.interaction={mode:"nearest",axis:"y",intersect:false};
+  o.plugins.tooltip.callbacks.label=c=>" "+c.dataset.label+": "+money(c.parsed.x);o.plugins.tooltip.callbacks.footer=it=>Math.round(debtPct(L[it[0].dataIndex]))+"% pagado";o.plugins.tooltip.footerColor=css("--ink");
+  mk("cDeuAv",{type:"bar",data:{labels:L.map(d=>d.n),datasets:[{label:"Pagado",data:L.map(d=>Math.round(Math.max(0,debtStart(d)-(+d.saldo||0)))),backgroundColor:css("--in"),borderRadius:4,maxBarThickness:18},{label:"Pendiente",data:L.map(d=>Math.round(+d.saldo||0)),backgroundColor:css("--out")+"59",borderRadius:4,maxBarThickness:18}]},options:o});
+  const ab=L.flatMap(d=>(d.abonos||[]).map(x=>({d:x.d,m:+x.m||0,n:d.n,src:x.src||""}))).sort((a,b)=>a.d<b.d?1:-1).slice(0,8);
+  $("deuAbList").innerHTML=ab.length?ab.map(x=>'<div class="brow"><span class="cic">'+svgI("check")+'</span><div class="tn"><b>'+esc(x.n)+'</b><small>'+esc(fmtD(x.d))+(x.src?" · desde "+esc(x.src):"")+'</small></div><span class="num" style="color:var(--in)">−'+money(x.m,1)+'</span></div>').join(""):emptyHtml("Aún no registras abonos.",70);
+}
+function openAbonoDeuda(id){const D=S.docs.deudas;const d=D.items.find(x=>x.id===id);if(!d)return;
+  const card=/tarjeta/i.test((d.tipo||"")+" "+d.n);
+  openSheet('<h3>Abono a '+esc(d.n)+'</h3><p class="sub">Saldo actual '+money(+d.saldo||0)+(debtPaid(d)>0?' · llevas '+money(debtPaid(d))+' abonados ('+Math.round(debtPct(d))+'%)':'')+'. El abono baja el saldo de la deuda.</p><form class="form" id="adF" novalidate><div class="field"><label class="lab" for="ad_m">Monto del abono</label><input id="ad_m" class="num" inputmode="decimal" value="'+(+d.pago?Math.min(+d.pago,+d.saldo||0):"")+'" placeholder="0"></div><div class="field"><label class="lab" for="ad_d">Fecha</label><input id="ad_d" type="date" value="'+mxToday()+'"></div><div class="field full"><label class="lab" for="ad_src">Pagado desde</label><select id="ad_src">'+movOpts().map(o=>'<option value="'+esc(o)+'"'+(o===NOMOVE?" selected":"")+'>'+(o===NOMOVE?"No descontarlo de ninguna cuenta":esc(o))+'</option>').join("")+'</select></div><div class="field full"><label class="lab" for="ad_i">De ese pago, intereses y comisiones (opcional)</label><input id="ad_i" class="num" inputmode="decimal" placeholder="0"></div></form><p class="note" style="margin:8px 0 0">Si indicas intereses, solo el resto baja el saldo y los intereses se registran como gasto.</p><div class="actions"><button type="button" class="btn" id="adX">Cancelar</button><button type="button" class="btn primary" id="adOk">Guardar abono</button></div>');
+  $("adX").onclick=closeSheet;
+  const save=()=>{const m=parseFloat($("ad_m").value.replace(/[^0-9.]/g,""))||0;if(!m){toast("Escribe el monto");$("ad_m").focus();return}
+    const it=Math.min(m,parseFloat($("ad_i").value.replace(/[^0-9.]/g,""))||0);const cap=Math.round((m-it)*100)/100;const dt=$("ad_d").value||mxToday();const src=$("ad_src").value;
+    const o=Object.assign({},d);if(!o.sIni)o.sIni=Math.round(((+d.saldo||0)+debtPaid(d))*100)/100;
+    o.saldo=Math.max(0,Math.round(((+d.saldo||0)-cap)*100)/100);o.abonos=(d.abonos||[]).concat([{d:dt,m:cap,i:it||undefined,src:src!==NOMOVE?src:""}]);
+    D.items=D.items.map(x=>x.id===id?o:x);saveDoc("deudas");
+    let mv="";if(src&&src!==NOMOVE){if(moveFromAccount(src,cap,d.n,card?"Pago de tarjeta de crédito":"Pago de deuda"))mv=" · salieron "+money(m)+" de "+src;
+      if(it>0){const c=S.docs.cuentas.items.find(x=>x.n===src);if(c&&c.acc){saveMonth(addItem({i:"s"+Date.now().toString(36)+"i",d:dt,a:c.acc,x:"Intereses "+d.n,m:-it,t:"g",c:"Intereses y comisiones bancarias",s:"s"}))}}}
+    closeSheet();render();toast((o.saldo<=0?"¡Deuda liquidada!":"Abono guardado · saldo "+money(o.saldo))+mv)};
+  $("adOk").onclick=save;$("adF").onsubmit=e=>{e.preventDefault();save()}}
 function renderDeu(all){
   const D=S.docs.deudas;const L=D.items;const y=mxToday().slice(0,4);const estr=D.estr||"avalancha";
   const tot=L.reduce((a,d)=>a+(+d.saldo||0),0),pay=L.reduce((a,d)=>a+(+d.pago||0),0);
@@ -1781,6 +1812,7 @@ function renderDeu(all){
   const ex=$("deuExtra");if(document.activeElement!==ex)ex.value=D.extra?Math.round(D.extra):"";
   const tb=$("deuList").tBodies[0],am=$("deuAm").tBodies[0];
   if(!L.length){$("dFree").textContent="—";$("dFreeS").textContent="Sin deudas registradas";$("deuRes").innerHTML="";clearChart("cDebt");
+    $("deuAvCard").hidden=true;clearChart("cDeuAv");
     tb.innerHTML='<tr><td colspan="6" style="color:var(--ink-3);padding:18px 8px">Agrega tus tarjetas de crédito y préstamos con su saldo, tasa anual y pago mensual.</td></tr>';am.innerHTML="";$("deuSel").innerHTML="";return}
   const sim=simulate(L,D.extra,estr),base=simulate(L,0,estr),alt=simulate(L,D.extra,estr==="bola"?"avalancha":"bola");
   $("dFree").textContent=sim.ok?whenM(sim.months):"Sin fecha";$("dFreeS").textContent=sim.ok?sim.months+" meses · "+money(sim.interest)+" en intereses":"Tus pagos no cubren los intereses; sube el pago";
@@ -1792,8 +1824,9 @@ function renderDeu(all){
   const o=baseOpts();o.elements={point:{radius:0,hoverRadius:4}};
   mk("cDebt",{type:"line",data:{labels:lab,datasets:[{label:"Con tu plan",data:sim.series,borderColor:css("--accent"),backgroundColor:css("--accent")+"22",fill:true,borderWidth:2,tension:.2},{label:"Sin pago extra",data:base.series,borderColor:css("--ink-3"),borderDash:[5,4],borderWidth:2}]},options:o});
   const rowsOf=id=>(sim.ds.find(d=>d.id===id)||{rows:[]}).rows;
-  tb.innerHTML=L.map(d=>{const r=rowsOf(d.id);return '<tr><td><span class="cwrap">'+cic("crédito")+'<span><b style="font-weight:600">'+esc(d.n)+'</b><br><small style="color:var(--ink-3)">'+esc(d.tipo||"")+'</small></span></span></td><td class="r num">'+money(+d.saldo||0)+'</td><td class="r num hide-s">'+(+d.tasa||0)+'%</td><td class="r num">'+money(+d.pago||0)+'</td><td class="r hide-s">'+(+d.saldo>0?(sim.ok&&r.length?r.length+" meses":"—"):"Pagada")+'</td><td class="r"><button class="btn ghost" type="button" data-edit="deudas:'+esc(d.id)+'">Editar</button></td></tr>'}).join("")+
+  tb.innerHTML=L.map(d=>{const r=rowsOf(d.id);return '<tr><td><span class="cwrap">'+cic("crédito")+'<span><b style="font-weight:600">'+esc(d.n)+'</b><br><small style="color:var(--ink-3)">'+esc(d.tipo||"")+(debtPaid(d)>0?" · pagado "+money(debtPaid(d))+" ("+Math.round(debtPct(d))+"%)":"")+'</small>'+(debtPaid(d)>0?'<div class="gbar" style="height:6px;margin-top:4px;min-width:90px"><i style="width:'+debtPct(d)+'%;background:var(--in)"></i></div>':'')+'</span></span></td><td class="r num">'+money(+d.saldo||0)+'</td><td class="r num hide-s">'+(+d.tasa||0)+'%</td><td class="r num">'+money(+d.pago||0)+'</td><td class="r hide-s">'+(+d.saldo>0?(sim.ok&&r.length?r.length+" meses":"—"):"Pagada")+'</td><td class="r" style="white-space:nowrap">'+(+d.saldo>0?'<button class="btn primary" type="button" data-abono-deuda="'+esc(d.id)+'" style="padding:4px 10px;font-size:12px">Abonar</button> ':'')+'<button class="btn ghost" type="button" data-edit="deudas:'+esc(d.id)+'">Editar</button></td></tr>'}).join("")+
     '<tr class="tot"><td>Total</td><td class="r num">'+money(tot)+'</td><td class="hide-s"></td><td class="r num">'+money(pay)+'</td><td class="hide-s"></td><td></td></tr>';
+  $("deuAvCard").hidden=false;renderDeuAv(L);
   if(!L.some(d=>d.id===S.deuSel))S.deuSel=L[0].id;
   $("deuSel").innerHTML=L.map(d=>'<option value="'+esc(d.id)+'"'+(d.id===S.deuSel?" selected":"")+'>'+esc(d.n)+'</option>').join("");
   const rows=rowsOf(S.deuSel);
@@ -1930,6 +1963,7 @@ document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");if(g){e.preventDefault();go(g.dataset.go);return}
   const gf=e.target.closest("[data-go-f]");if(gf){drill(gf.dataset.goF,"");return}
   const c=e.target.closest("[data-cat]");if(c){const id=c.dataset.cat;const f=findItem(id);if(!f)return;openCategorize(id,f.it.k?pending(allItems()).map(x=>x.i).sort((a,b)=>a===id?-1:b===id?1:0):null);return}
+  const adb=e.target.closest("[data-abono-deuda]");if(adb){openAbonoDeuda(adb.dataset.abonoDeuda);return}
   const ab=e.target.closest("[data-abono]");if(ab){openAbono(ab.dataset.abono);return}
   const ed=e.target.closest("[data-edit]");if(ed){const [k,id]=ed.dataset.edit.split(":");openEditor(k,id);return}
   const ad=e.target.closest("[data-add-item]");if(ad){const k=ad.dataset.addItem;openEditor(k,null,k==="metas"?{frec:"Quincenal"}:k==="cuentas"?{tipo:"Débito",fecha:mxToday(),acc:accOpts().includes("Débito")?"Débito":NOLINK}:ad.dataset.tipo!=null?{tipo:ad.dataset.tipo||"Otro",dfreq:"Sin dividendo"}:null);return}
@@ -1971,7 +2005,7 @@ function renderDiv(L){
       return tot;
 }
 /* ---------- app independiente: datos locales, instalación, importar y respaldos ---------- */
-const APP_NAME="Arkifin",APP_VER="1.4.0",LS="ak.app.v1.doc/";
+const APP_NAME="Arkifin",APP_VER="1.5.0",LS="ak.app.v1.doc/";
 
 /* Base de datos local: cada documento en localStorage. Misma forma que usaba la app (doc().set, collection().onSnapshot). */
 function localDb(){
