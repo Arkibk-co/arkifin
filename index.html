@@ -458,6 +458,15 @@ html.f-premium .kpi .v{font-weight:600}
   #nav a{white-space:normal;padding:10px 12px;font-size:13px}
   #nav a span{display:inline-grid}
 }
+.palsel{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:8px 10px;margin:0 0 12px}
+.palsel .dots{display:flex;flex:none;width:88px}.palsel .dots i{flex:1;height:26px}.palsel .dots i:first-child{border-radius:7px 0 0 7px}.palsel .dots i:last-child{border-radius:0 7px 7px 0}
+.palsel select{flex:1;min-width:0;border:0;background:transparent;font-weight:600;font-size:14px;padding:6px 2px;color:var(--ink)}
+.cfgfold{border-top:1px solid var(--line-2);padding-top:4px}
+.cfgfold summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 0}
+.cfgfold summary::-webkit-details-marker{display:none}
+.cfgfold summary h4{margin:4px 0!important;flex:1}
+.cfgfold summary .chev{width:20px;height:20px;color:var(--label);transition:transform .2s}
+.cfgfold[open] summary .chev{transform:rotate(180deg)}
 .ios-steps{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 </style>
 
@@ -1453,11 +1462,19 @@ try{applyFont(localStorage.getItem('ak.font'))}catch(e){applyFont(null)}
 function themeUI(){
   const th=normTheme(S.cfg.theme);const b=effBase(th)||PRESETS[1].b;const pal=curPal();
   const fo=S.cfg.font==='editorial'?'editorial':'premium';
-  return '<h4 style="margin:0 0 2px;font-family:var(--f-display);font-size:20px;color:var(--title)">Tipografía</h4><div class="fontrow"><button type="button" class="fontopt" data-font="premium" aria-pressed="'+(fo==='premium')+'"><b style="font-family:Cormorant Garamond,serif;font-weight:600">Premium</b><small>Cormorant Garamond + DM Sans</small></button><button type="button" class="fontopt" data-font="editorial" aria-pressed="'+(fo==='editorial')+'"><b style="font-family:Playfair Display,serif">Editorial</b><small>Playfair Display + DM Sans</small></button></div><h4 style="margin:14px 0 0;font-family:var(--f-display);font-size:20px;color:var(--title)">Paleta</h4><div class="palrow">'+PRESETS.map(p=>{const sw=p.sw||[p.b.bg,p.b.side,p.b.accent,p.b.accent2,p.b.label];return '<button type="button" class="theme" data-th="'+p.id+'" aria-pressed="'+(th.id===p.id)+'"><span class="dots">'+sw.map(c=>'<i style="background:'+c+'"></i>').join("")+'</span>'+esc(p.n)+'<small>'+esc(p.d)+'</small></button>'}).join("")+'</div>'+
-   '<div class="cfgsec"><h4>Personaliza los colores</h4><p class="sub" style="margin:0">Toca cualquier muestra para cambiarla. Se guarda sobre el tema elegido'+(th.id==="auto"?" (al cambiar uno, el tema pasa a Lavanda Feminine)":"")+'.</p>'+
+  return '<h4 style="margin:0 0 2px;font-family:var(--f-display);font-size:20px;color:var(--title)">Tipografía</h4><div class="fontrow"><button type="button" class="fontopt" data-font="premium" aria-pressed="'+(fo==='premium')+'"><b style="font-family:Cormorant Garamond,serif;font-weight:600">Premium</b><small>Cormorant Garamond + DM Sans</small></button><button type="button" class="fontopt" data-font="editorial" aria-pressed="'+(fo==='editorial')+'"><b style="font-family:Playfair Display,serif">Editorial</b><small>Playfair Display + DM Sans</small></button></div><h4 style="margin:14px 0 6px;font-family:var(--f-display);font-size:20px;color:var(--title)">Paleta</h4>'+palSelect(th)+
+   '<details class="cfgsec cfgfold" id="cfgColors"'+(cfgColorsOpen?' open':'')+'><summary><h4>Personaliza los colores</h4><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p class="sub" style="margin:0">Toca cualquier muestra para cambiarla. Se guarda sobre el tema elegido'+(th.id==="auto"?" (al cambiar uno, el tema pasa a Lavanda Feminine)":"")+'.</p>'+
    '<div class="cgrid">'+EDIT.map(e=>'<label class="cpick"><input type="color" data-k="'+e[0]+'" value="'+b[e[0]]+'"><span>'+e[1]+'</span></label>').join("")+'</div>'+
    '<div class="lab">Colores de las gráficas (categorías y fuentes)</div><div class="palpick">'+pal.map((c,i)=>'<input type="color" data-p="'+i+'" value="'+c+'" aria-label="Color '+(i+1)+' de gráficas">').join("")+'</div>'+
-   '<div class="actions" style="justify-content:flex-start;margin-top:4px"><button type="button" class="btn" data-th-reset>Restablecer colores del tema</button></div></div>';
+   '<div class="actions" style="justify-content:flex-start;margin-top:4px"><button type="button" class="btn" data-th-reset>Restablecer colores del tema</button></div></details>';
+}
+let cfgColorsOpen=false;
+function palSwatch(p){return p.sw||[p.b.bg,p.b.side,p.b.accent,p.b.accent2,p.b.label]}
+function palSelect(th){
+  const cur=presetOf(th);const opt=p=>'<option value="'+p.id+'"'+(p.id===cur.id?' selected':'')+' title="'+esc(p.d)+'">'+esc(p.n)+'</option>';
+  const light=PRESETS.filter(p=>p.b&&!p.b.dark),dark=PRESETS.filter(p=>p.b&&p.b.dark),auto=PRESETS.filter(p=>!p.b);
+  return '<div class="palsel"><span class="dots">'+palSwatch(cur).map(c=>'<i style="background:'+c+'"></i>').join("")+'</span><select data-th-sel aria-label="Paleta de colores">'+
+    '<optgroup label="Automática">'+auto.map(opt).join("")+'</optgroup><optgroup label="Claras">'+light.map(opt).join("")+'</optgroup><optgroup label="Oscuras">'+dark.map(opt).join("")+'</optgroup></select></div>';
 }
 function wireThemeUI(box){
   box.addEventListener("click",e=>{
@@ -1470,7 +1487,9 @@ function wireThemeUI(box){
     else if(el.dataset.p!=null){const p=curPal().slice();p[+el.dataset.p]=el.value;th.pal=p}
     return th};
   box.addEventListener("input",e=>{const el=e.target.closest("input[type=color]");if(!el)return;applyTheme(edit(el),true);box.querySelectorAll(".theme").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.th===S.cfg.theme.id)))});
-  box.addEventListener("change",e=>{const el=e.target.closest("input[type=color]");if(!el)return;applyTheme(edit(el),true);saveCfg();renderCharts()});
+  box.addEventListener("toggle",e=>{if(e.target.id==="cfgColors")cfgColorsOpen=e.target.open},true);
+  box.addEventListener("change",e=>{const sel=e.target.closest("select[data-th-sel]");if(sel){applyTheme({id:sel.value});saveCfg();box.innerHTML=themeUI();return}
+    const el=e.target.closest("input[type=color]");if(!el)return;applyTheme(edit(el),true);saveCfg();renderCharts()});
 }
 function renderCharts(){const keep=$("cfgTheme").contains(document.activeElement);if(S.view==="cfg"&&keep)return;render()}
 $("btnTheme").onclick=()=>{
@@ -1928,7 +1947,7 @@ function renderDiv(L){
       return tot;
 }
 /* ---------- app independiente: datos locales, instalación, importar y respaldos ---------- */
-const APP_NAME="Arkifin",APP_VER="1.2.0",LS="ak.app.v1.doc/";
+const APP_NAME="Arkifin",APP_VER="1.3.0",LS="ak.app.v1.doc/";
 
 /* Base de datos local: cada documento en localStorage. Misma forma que usaba la app (doc().set, collection().onSnapshot). */
 function localDb(){
