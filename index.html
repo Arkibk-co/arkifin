@@ -467,6 +467,8 @@ html.f-premium .kpi .v{font-weight:600}
 .cfgfold summary h4{margin:4px 0!important;flex:1}
 .cfgfold summary .chev{width:20px;height:20px;color:var(--label);transition:transform .2s}
 .cfgfold[open] summary .chev{transform:rotate(180deg)}
+.rdon{grid-template-columns:170px minmax(0,1fr)}.rdon .ring.sm{height:170px}
+@media (max-width:560px){.rdon{grid-template-columns:1fr}.rdon .ring.sm{width:180px;height:180px;margin:0 auto}}
 .ios-steps{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 </style>
 
@@ -553,13 +555,13 @@ html.f-premium .kpi .v{font-weight:600}
       <div class="kpi" data-go="cue" style="cursor:pointer"><div class="k"><span class="ki" data-ic="scale"></span>Patrimonio neto</div><div class="v num" id="kPat">—</div><div class="s" id="kPatS">&nbsp;</div></div>
     </section>
     <section class="grid">
-      <div class="card"><div class="hd"><span class="hic" data-ic="piggy"></span><h2>Tus ahorros</h2><button class="btn ghost" type="button" data-go="aho">Ver ahorros</button></div><div class="bars" id="resAho"></div></div>
-      <div class="card"><div class="hd"><span class="hic" data-ic="trend"></span><h2>Tus inversiones</h2><button class="btn ghost" type="button" data-go="inv">Ver inversiones</button></div><div class="bars" id="resInv"></div></div>
+      <div class="card"><div class="hd"><span class="hic" data-ic="piggy"></span><h2>Tus ahorros</h2><button class="btn ghost" type="button" data-go="aho">Ver ahorros</button></div><div class="donut rdon"><div class="ring sm"><canvas id="cResAho" role="img" aria-label="Ahorros por cuenta"></canvas><div class="center"><span>Ahorro</span><b class="num" id="resAhoTot">—</b></div></div><ul class="dleg" id="resAho"></ul></div></div>
+      <div class="card"><div class="hd"><span class="hic" data-ic="trend"></span><h2>Tus inversiones</h2><button class="btn ghost" type="button" data-go="inv">Ver inversiones</button></div><div class="donut rdon"><div class="ring sm"><canvas id="cResInv" role="img" aria-label="Inversiones por instrumento"></canvas><div class="center"><span>Portafolio</span><b class="num" id="resInvTot">—</b></div></div><ul class="dleg" id="resInv"></ul></div></div>
     </section>
     <section class="grid">
       <div class="card span2">
         <div class="hd"><span class="hic" data-ic="flow"></span><h2>Entradas y salidas</h2><p id="flowSub"></p>
-          <div class="legend" style="margin-left:auto"><span><i style="background:var(--in)"></i>Ingresos</span><span><i style="background:var(--out)"></i>Gastos</span></div></div>
+          <div class="legend" style="margin-left:auto"><span><i style="background:var(--in)"></i>Ingresos</span><span><i style="background:var(--out)"></i>Gastos</span><span><i class="ln" style="background:var(--accent)"></i>Neto acumulado</span></div></div>
         <div class="chart tall"><canvas id="cFlow" aria-label="Ingresos y gastos por periodo" role="img"></canvas></div>
       </div>
       <div class="card">
@@ -567,8 +569,8 @@ html.f-premium .kpi .v{font-weight:600}
         <div class="ledger" id="resRecent"></div>
       </div>
       <div class="col">
-        <div class="card"><div class="hd"><span class="hic" data-ic="target"></span><h2>Meta destacada</h2><button class="btn ghost" type="button" data-go="met">Ver metas</button></div><div id="resGoal" class="mini"></div></div>
-        <div class="card"><div class="hd"><span class="hic" data-ic="card"></span><h2>Deudas</h2><button class="btn ghost" type="button" data-go="deu">Ver plan</button></div><div id="resDebt" class="mini"></div></div>
+        <div class="card"><div class="hd"><span class="hic" data-ic="target"></span><h2>Metas</h2><button class="btn ghost" type="button" data-go="met">Ver metas</button></div><div class="legend" id="resMetLeg" style="margin-bottom:6px"><span><i style="background:var(--accent)"></i>Ahorrado</span><span><i style="background:var(--accent);opacity:.25"></i>Falta</span></div><div class="chart" id="resMetBox" style="height:160px"><canvas id="cResMet" role="img" aria-label="Avance de tus metas"></canvas></div><div id="resGoal" class="mini" style="margin-top:8px"></div></div>
+        <div class="card"><div class="hd"><span class="hic" data-ic="card"></span><h2>Deudas</h2><button class="btn ghost" type="button" data-go="deu">Ver plan</button></div><div id="resDebt" class="mini"></div><div class="chart" id="resDeuBox" style="height:170px;margin-top:8px"><canvas id="cResDeu" role="img" aria-label="Saldo de deuda proyectado"></canvas></div></div>
       </div>
     </section>
   </div>
@@ -1004,7 +1006,8 @@ function renderFlow(all,p){
   o.plugins.tooltip.footerColor=css("--ink");
   mk("cFlow",{type:"bar",data:{labels:bs.map(b=>b.label),datasets:[
     {label:"Ingresos",data:inc,backgroundColor:bs.map(b=>b.hi===false&&S.mode==="dia"?cIn+"66":cIn),borderRadius:4,borderSkipped:"start",maxBarThickness:28,categoryPercentage:.7},
-    {label:"Gastos",data:out,backgroundColor:bs.map(b=>b.hi===false&&S.mode==="dia"?cOut+"66":cOut),borderRadius:4,borderSkipped:"start",maxBarThickness:28,categoryPercentage:.7}]},options:o});
+    {label:"Gastos",data:out,backgroundColor:bs.map(b=>b.hi===false&&S.mode==="dia"?cOut+"66":cOut),borderRadius:4,borderSkipped:"start",maxBarThickness:28,categoryPercentage:.7},
+    {type:"line",label:"Neto acumulado",stack:"neto",data:(()=>{let a=0;const t=mxToday();return bs.map((b,i)=>{a+=inc[i]+out[i];const st=b.k.length===7?b.k+"-01":b.k;return st>t?null:Math.round(a)})})(),borderColor:css("--accent"),backgroundColor:css("--accent"),borderWidth:2,pointRadius:bs.length>31?0:2,tension:.3,order:-1}]},options:o});
 }
 const PAL={l:["#7A5FB5","#E07B53","#2A9D8F","#C9A227","#D45D87","#4C78C9","#5B8F45","#9C6ADE"],d:["#9C84D6","#E07B53","#2A9D8F","#B38E1F","#D45D87","#5C8AD9","#6BA352","#A67FDB"]};
 function isDark(){const _b=typeof effBase==="function"?effBase(S.cfg.theme):null;if(_b)return !!_b.dark;const t=document.documentElement.getAttribute("data-theme");return t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches)}
@@ -1562,9 +1565,18 @@ function renderResPat(all){
   $("kInvS").textContent=I.length?I.length+" instrumento"+(I.length>1?"s":"")+(er?" · plusvalía esperada "+er.toFixed(1)+"%":"")+(dv?" · dividendos "+money(dv)+"/año":""):"Agrega tus inversiones";
   const pat=tc+ta+ti-td;$("kPat").textContent=money(pat);$("kPat").style.color=pat<0?"var(--out)":"";$("kPatS").textContent="Cuentas + ahorros + inversiones − deudas";
   const bar=(ic,t,sub,v,pc)=>'<div class="brow"><span class="cic">'+svgI(ic)+'</span><div class="tn"><b>'+esc(t)+'</b><small>'+sub+'</small>'+(pc!=null?'<div class="bar"><i style="width:'+Math.max(2,Math.min(100,pc))+'%"></i></div>':'')+'</div><span class="num">'+money(v)+'</span></div>';
-  $("resAho").innerHTML=A.length?A.slice().sort((a,b)=>(+b.saldo||0)-(+a.saldo||0)).slice(0,5).map(x=>bar("piggy",x.n,x.meta?Math.round((+x.saldo||0)/x.meta*100)+"% de "+esc(money(+x.meta)):"Sin meta",+x.saldo||0,x.meta?(+x.saldo||0)/x.meta*100:null)).join(""):emptyHtml("Aún no capturas ahorros.",90);
-  const Is=I.slice().sort((a,b)=>(+b.monto||0)-(+a.monto||0));
-  $("resInv").innerHTML=I.length?Is.slice(0,5).map(x=>bar("trend",x.ticker?x.ticker+" · "+x.n:x.n,esc(x.tipo||"")+(x.rend?" · "+x.rend+"% esperado":"")+" · "+(ti?Math.round((+x.monto||0)/ti*100):0)+"% del portafolio",+x.monto||0,ti?(+x.monto||0)/ti*100:null)).join("")+(I.length>5?'<p class="note" style="margin:4px 0 0">Y '+(I.length-5)+' más.</p>':''):emptyHtml("Aún no capturas inversiones.",90);
+  resDonut("cResAho","resAho","resAhoTot",A.map(x=>[x.n,+x.saldo||0,x.meta?Math.round((+x.saldo||0)/x.meta*100)+"% de su meta":""]),"piggy","aho","Aún no capturas ahorros.");
+  resDonut("cResInv","resInv","resInvTot",I.map(x=>[x.ticker||x.n,+x.monto||0,x.tipo||""]),"trend","inv","Aún no capturas inversiones.");
+}
+function resDonut(cid,lid,tid,rows,icon,go,emptyTxt){
+  rows=rows.filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]);const pal=curPal();
+  let sl=rows.slice(0,6);if(rows.length>6)sl.push(["Otras",rows.slice(6).reduce((a,r)=>a+r[1],0),rows.length-6+" más"]);
+  const tot=sl.reduce((a,r)=>a+r[1],0);$(tid).textContent=money(tot);
+  if(!sl.length){clearChart(cid);$(lid).innerHTML='<li class="empty" style="height:auto;padding:20px 0">'+emptyTxt+'</li>';return}
+  const col=sl.map((r,i)=>r[0]==="Otras"?css("--ink-3"):pal[i%8]);
+  $(lid).innerHTML=sl.map((r,i)=>'<li><button type="button" data-go="'+go+'" title="'+esc(r[2]||"")+'"><i style="background:'+col[i]+'">'+svgI(icon)+'</i><span class="n">'+esc(r[0])+'</span><span class="a">'+money(r[1])+'</span><span class="pc">'+Math.round(r[1]/(tot||1)*100)+'%</span></button></li>').join("");
+  mk(cid,{type:"doughnut",data:{labels:sl.map(r=>r[0]),datasets:[{data:sl.map(r=>Math.round(r[1])),backgroundColor:col,borderColor:css("--surface"),borderWidth:2,borderRadius:3,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:"70%",animation:{duration:250},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>" "+money(c.parsed)+" · "+Math.round(c.parsed/(tot||1)*100)+"%"}}}}});
 }
 function renderRes(all,p){
   renderResPat(all);
@@ -1586,14 +1598,26 @@ function renderRes(all,p){
   const rec=all.filter(it=>!it.p).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).slice(0,6);
   $("resRecent").innerHTML=rec.length?rec.map(it=>rowHtml(it,true)).join(""):emptyHtml(S.loaded?"Sin movimientos todavía":"Cargando tus movimientos…");
   const G=S.docs.metas.items;
-  if(G.length){const g=G.slice().sort((a,b)=>(a.fecha||"9")<(b.fecha||"9")?-1:1)[0];const pc=g.obj?Math.min(100,(+g.act||0)/g.obj*100):0;
-    $("resGoal").innerHTML='<b style="font-family:var(--f-display);font-size:21px;color:var(--title)">'+esc(g.n)+'</b><div class="gnum"><b>'+money(+g.act||0)+'</b><span>de '+money(+g.obj||0)+'</span><em>'+Math.round(pc)+'%</em></div><div class="gbar"><i style="width:'+pc+'%"></i></div><p>'+goalHint(g)+'</p>'}
-  else $("resGoal").innerHTML='<p>Aún no tienes metas. Crea una, por ejemplo tu fondo de emergencia.</p><button class="btn" type="button" data-add-item="metas">Nueva meta</button>';
-  const L=S.docs.deudas.items;
+  $("resMetBox").hidden=$("resMetLeg").hidden=!G.length;
+  if(G.length){const gs=G.slice().sort((a,b)=>(a.fecha||"9")<(b.fecha||"9")?-1:1);const g=gs.find(x=>(+x.act||0)<(+x.obj||0))||gs[0];
+    const act=gs.map(x=>Math.min(+x.act||0,+x.obj||0)),left=gs.map(x=>Math.max(0,(+x.obj||0)-(+x.act||0)));
+    $("resMetBox").style.height=Math.max(120,gs.length*38+40)+"px";
+    const o=baseOpts();o.indexAxis="y";o.scales.x.stacked=o.scales.y.stacked=true;o.scales.y.grid={display:false};o.scales.y.ticks.color=css("--ink-2");
+    o.scales.y.ticks.callback=function(v){const l=this.getLabelForValue(v);return l.length>18?l.slice(0,17)+"…":l};
+    o.interaction={mode:"nearest",axis:"y",intersect:false};o.scales.x.ticks.callback=v=>compact(v);
+    o.plugins.tooltip.callbacks.label=c=>" "+c.dataset.label+": "+money(c.parsed.x);
+    o.plugins.tooltip.callbacks.footer=it=>{const x=gs[it[0].dataIndex];return x.obj?Math.round((+x.act||0)/x.obj*100)+"% de "+money(+x.obj):""};o.plugins.tooltip.footerColor=css("--ink");
+    mk("cResMet",{type:"bar",data:{labels:gs.map(x=>x.n),datasets:[{label:"Ahorrado",data:act.map(Math.round),backgroundColor:css("--accent"),borderRadius:4,maxBarThickness:18},{label:"Falta",data:left.map(Math.round),backgroundColor:css("--accent")+"3D",borderRadius:4,maxBarThickness:18}]},options:o});
+    $("resGoal").innerHTML='<p><b style="color:var(--ink)">'+esc(g.n)+':</b> '+goalHint(g)+'</p>'}
+  else{clearChart("cResMet");$("resGoal").innerHTML='<p>Aún no tienes metas. Crea una, por ejemplo tu fondo de emergencia.</p><button class="btn" type="button" data-add-item="metas">Nueva meta</button>'}
+  const L=S.docs.deudas.items;$("resDeuBox").hidden=!L.length;
   if(L.length){const tot=L.reduce((a,d)=>a+(+d.saldo||0),0);const sim=simulate(L,S.docs.deudas.extra,S.docs.deudas.estr);
-    $("resDebt").innerHTML='<div class="big num">'+money(tot)+'</div><p>'+(sim.ok?"Libre de deudas en "+whenM(sim.months)+" con tu plan actual.":"Tus pagos no alcanzan a cubrir los intereses.")+'</p>'}
+    $("resDebt").innerHTML='<div class="big num">'+money(tot)+'</div><p>'+(sim.ok?"Libre de deudas en "+whenM(sim.months)+" con tu plan actual.":"Tus pagos no alcanzan a cubrir los intereses.")+'</p>';
+    const ser=sim.series.slice(0,Math.min(sim.series.length,121));const lab=ser.map((_,i)=>{const a=parseD(mxToday().slice(0,7)+"-01");const d=new Date(a.getFullYear(),a.getMonth()+i,1);return MES3[d.getMonth()]+" "+String(d.getFullYear()).slice(2)});
+    const o=baseOpts();o.elements={point:{radius:0,hoverRadius:4}};o.scales.x.ticks.maxTicksLimit=6;
+    mk("cResDeu",{type:"line",data:{labels:lab,datasets:[{label:"Saldo",data:ser,borderColor:css("--out"),backgroundColor:css("--out")+"22",fill:true,borderWidth:2,tension:.25}]},options:o})}
   else{const y=today.slice(0,4);const ix=all.filter(it=>!it.p&&it.d.slice(0,4)===y&&it.c==="Intereses y comisiones bancarias").reduce((a,it)=>a-it.m,0);
-    $("resDebt").innerHTML='<p>Registra tus tarjetas y créditos para ver cuándo terminas de pagarlos.'+(ix>0?" En "+y+" llevas "+money(ix)+" en intereses y comisiones.":"")+'</p><button class="btn" type="button" data-add-item="deudas">Agregar deuda</button>'}
+    $("resDebt").innerHTML='<p>Registra tus tarjetas y créditos para ver cuándo terminas de pagarlos.'+(ix>0?" En "+y+" llevas "+money(ix)+" en intereses y comisiones.":"")+'</p><button class="btn" type="button" data-add-item="deudas">Agregar deuda</button>';clearChart("cResDeu")}
 }
 function whenM(m){const a=parseD(mxToday().slice(0,7)+"-01");const d=new Date(a.getFullYear(),a.getMonth()+m,1);return MES[d.getMonth()]+" "+d.getFullYear()}
 function goalHint(g){const left=Math.max(0,(+g.obj||0)-(+g.act||0));if(!left)return "¡Meta cumplida!";
@@ -1947,7 +1971,7 @@ function renderDiv(L){
       return tot;
 }
 /* ---------- app independiente: datos locales, instalación, importar y respaldos ---------- */
-const APP_NAME="Arkifin",APP_VER="1.3.0",LS="ak.app.v1.doc/";
+const APP_NAME="Arkifin",APP_VER="1.4.0",LS="ak.app.v1.doc/";
 
 /* Base de datos local: cada documento en localStorage. Misma forma que usaba la app (doc().set, collection().onSnapshot). */
 function localDb(){
