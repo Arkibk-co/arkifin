@@ -1,5 +1,7 @@
 # Arkifin by ARKIBK Plans
 
+**App:** https://arkibk-co.github.io/arkifin/
+
 App web de finanzas personales: ingresos, gastos, presupuesto, cuentas, ahorros, inversiones, deudas, metas y reportes.
 
 - **Privada por diseño:** cada persona guarda sus datos solo en su propio dispositivo (almacenamiento del navegador). No hay servidor ni cuentas; nadie más puede ver los datos.
