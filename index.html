@@ -1401,7 +1401,8 @@ const PRESETS=[
  {id:"femenina",n:"Paleta Femenina",d:"Rosa empolvado y moka",b:{dark:0,bg:"#FAF1EE",surface:"#FFFFFF",ink:"#5A4640",title:"#6B4F49",label:"#B27880",accent:"#B9737B",accent2:"#D4A0A4",side:"#D9B4B4",side2:"#E6C9C6",sideInk:"#4A3B36",sideAct:"#FFFFFF",in:"#5E8463",out:"#B85C6A",brass:"#B08A5E"},pal:["#C27F86","#8C7468","#D7A87E","#7F9A78","#E0A1B6","#7E95A8","#B5876A","#9E86B8"]},
  {id:"olivo",n:"ARKIBK Olivo",d:"Menú olivo oscuro, crema",b:{dark:0,bg:"#F7F4EF",surface:"#FFFFFF",ink:"#2E2B29",title:"#2E2B29",label:"#8A8279",accent:"#5F6B58",accent2:"#7F8A7A",side:"#3E3D34",side2:"#2E2B29",sideInk:"#F1ECE4",sideAct:"#7F8A7A",in:"#5F7F52",out:"#A65F4E",brass:"#A88A5A"},pal:["#5F6B58","#C08A5B","#8E857D","#9AAF86","#B5736A","#6B7F8E","#D2B48C","#4A3F3A"]},
  {id:"wellness",n:"Sage Wellness",d:"Marfil, piedra y salvia",b:{dark:0,bg:"#F6F2EE",surface:"#FFFFFF",ink:"#4A3F3A",title:"#4A3F3A",label:"#9A8C80",accent:"#6E7462",accent2:"#9AA08A",side:"#E9E3DC",side2:"#DCD3C8",sideInk:"#4A3F3A",sideAct:"#6E7462",in:"#5E8463",out:"#B07A68",brass:"#A88A5A"},pal:["#6E7462","#C4927D","#9AA08A","#4A3F3A","#D2B48C","#8A7F9E","#B5736A","#7D8C9A"]},
- {id:"japandi",n:"Dark Japandi",d:"Carbón, moka y arena",b:{dark:1,bg:"#1F1C1A",surface:"#2A2623",ink:"#EFE8DD",title:"#F5F1EC",label:"#A89E93",accent:"#BDB2A5",accent2:"#D8D0C7",side:"#24211F",side2:"#1A1817",sideInk:"#E6DED5",sideAct:"#433C37",in:"#9DB08F",out:"#D69A86",brass:"#C9A96E"},pal:["#D8D0C7","#9DB08F","#C9A27E","#8E9AA8","#B88A8A","#E0C9A6","#A8A29B","#7F8A7A"]}
+ {id:"japandi",n:"Dark Japandi",d:"Carbón, moka y arena",b:{dark:1,bg:"#1F1C1A",surface:"#2A2623",ink:"#EFE8DD",title:"#F5F1EC",label:"#A89E93",accent:"#BDB2A5",accent2:"#D8D0C7",side:"#24211F",side2:"#1A1817",sideInk:"#E6DED5",sideAct:"#433C37",in:"#9DB08F",out:"#D69A86",brass:"#C9A96E"},pal:["#D8D0C7","#9DB08F","#C9A27E","#8E9AA8","#B88A8A","#E0C9A6","#A8A29B","#7F8A7A"]},
+ {id:"azul-noche",n:"Azul medianoche",d:"Marino profundo con azul claro",b:{dark:1,bg:"#0F1522",surface:"#172033",ink:"#E8EEF8",title:"#F2F6FC",label:"#93A3BD",accent:"#6FA8F5",accent2:"#A9CBFA",side:"#132036",side2:"#0B1220",sideInk:"#E3EBF7",sideAct:"#6FA8F5",in:"#6FCB9F",out:"#F08DA0",brass:"#D9B456"},pal:["#6FA8F5","#E8956F","#4DB6A8","#D9B456","#E58FA6","#A88BE8","#86C06B","#9FC3F7"]}
 ];
 const EDIT=[["side","Menú: fondo"],["side2","Menú: degradado"],["sideInk","Menú: texto"],["sideAct","Menú: opción activa"],["title","Títulos"],["label","Etiquetas y subtítulos"],["accent","Acento y botones"],["accent2","Acento secundario"],["bg","Fondo"],["surface","Tarjetas"],["ink","Texto"],["in","Ingresos"],["out","Gastos"],["brass","Presupuesto"]];
 function hx(h){h=String(h||"#000").replace("#","");if(h.length===3)h=h.split("").map(c=>c+c).join("");return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)||0)}
@@ -1916,7 +1917,7 @@ function renderDiv(L){
       return tot;
 }
 /* ---------- app independiente: datos locales, instalación, importar y respaldos ---------- */
-const APP_NAME="Arkifin",APP_VER="1.0.0",LS="ak.app.v1.doc/";
+const APP_NAME="Arkifin",APP_VER="1.1.0",LS="ak.app.v1.doc/";
 
 /* Base de datos local: cada documento en localStorage. Misma forma que usaba la app (doc().set, collection().onSnapshot). */
 function localDb(){
