@@ -448,6 +448,16 @@ html.f-premium .kpi .v{font-weight:600}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .steps{margin:4px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--ink-2)}.steps b{color:var(--ink)}.steps .btn{padding:3px 10px;font-size:12px;margin-left:4px}
 .imp-prev{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}.imp-prev td{padding:5px 4px;border-bottom:1px solid var(--line-2)}.imp-prev td.r{text-align:right;font-variant-numeric:tabular-nums}
+.menubtn{display:none}
+@media (max-width:900px){
+  .menubtn{order:3;width:100%;display:flex;align-items:center;gap:10px;border:1px solid var(--side-hover);background:var(--side-hover);color:var(--side-ink);border-radius:12px;padding:9px 14px;font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .menubtn svg{width:18px;height:18px;flex:none}.menubtn span{flex:1;text-align:left}.menubtn .chev{transition:transform .2s}
+  .side.open .menubtn .chev{transform:rotate(180deg)}
+  #nav{display:none;order:4;flex-direction:column;overflow:visible;margin:2px 0 4px;gap:2px;max-height:70vh;overflow-y:auto}
+  .side.open #nav{display:flex}
+  #nav a{white-space:normal;padding:10px 12px;font-size:13px}
+  #nav a span{display:inline-grid}
+}
 .ios-steps{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 </style>
 
@@ -459,6 +469,7 @@ html.f-premium .kpi .v{font-weight:600}
     <svg viewBox="0 0 200 224" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="lgBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".62"/><stop offset="1" stop-color="currentColor" stop-opacity="1"/></linearGradient></defs><path d="M8 220V100a92 92 0 0 1 184 0v120z" stroke-width="1.6"/><g fill="url(#lgBar)" stroke="none"><rect x="41" y="186" width="24" height="34" opacity=".5"/><rect x="75" y="163" width="24" height="57" opacity=".64"/><rect x="108" y="136" width="24" height="84" opacity=".8"/><rect x="142" y="106" width="24" height="114" opacity=".95"/></g><path d="M44 156C80 146 118 118 146 64" stroke-width="2.2"/><path d="M134 68l12-5 3.5 12.5" stroke-width="2.2"/></svg>
     <span><b>ARKIBK</b><small>PLANS</small></span>
   </a>
+  <button class="menubtn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span id="menuCur">Resumen</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   <nav id="nav">
     <a href="#resumen" data-go="res"><span data-ic="home"></span>Resumen</a>
     <a href="#ingresos" data-go="ing"><span data-ic="in"></span>Ingresos</a>
@@ -1500,7 +1511,7 @@ function render(){
   try{localStorage.setItem("cc.view",JSON.stringify({mode:S.mode}))}catch(e){}
   const p=period();const v=S.view;
   document.querySelectorAll("#nav a").forEach(a=>a.setAttribute("aria-current",a.dataset.go===v?"page":"false"));
-  $("vTitle").textContent=VIEWS[v][0];$("vSub").textContent=VIEWS[v][1];$("vQuote").textContent=QUOTES[v];
+  $("vTitle").textContent=VIEWS[v][0];$("menuCur").textContent=VIEWS[v][0];$("vSub").textContent=VIEWS[v][1];$("vQuote").textContent=QUOTES[v];
   document.querySelectorAll("[data-v]").forEach(el=>el.hidden=el.dataset.v!==v);
   $("ctl").hidden=!PERIOD_V.includes(v);
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===S.mode)));
@@ -1917,7 +1928,7 @@ function renderDiv(L){
       return tot;
 }
 /* ---------- app independiente: datos locales, instalación, importar y respaldos ---------- */
-const APP_NAME="Arkifin",APP_VER="1.1.0",LS="ak.app.v1.doc/";
+const APP_NAME="Arkifin",APP_VER="1.2.0",LS="ak.app.v1.doc/";
 
 /* Base de datos local: cada documento en localStorage. Misma forma que usaba la app (doc().set, collection().onSnapshot). */
 function localDb(){
@@ -1966,6 +1977,13 @@ if("serviceWorker" in navigator&&location.protocol!=="file:"){
     setInterval(()=>reg.update().catch(()=>{}),60*60*1000);
   }).catch(()=>{})});
 }
+
+/* ---------- menú desplegable (teléfono) ---------- */
+function setMenu(o){document.querySelector(".side").classList.toggle("open",o);$("menuBtn").setAttribute("aria-expanded",String(o))}
+$("menuBtn").addEventListener("click",e=>{e.stopPropagation();setMenu(!document.querySelector(".side").classList.contains("open"))});
+$("nav").addEventListener("click",()=>setMenu(false),true);
+document.addEventListener("click",e=>{if(!e.target.closest(".side"))setMenu(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")setMenu(false)});
 
 /* ---------- perfil ---------- */
 $("cfgName").addEventListener("change",e=>{S.cfg.name=e.target.value.trim().slice(0,40);saveCfg();render();toast(S.cfg.name?"Hola, "+S.cfg.name:"Nombre quitado")});
